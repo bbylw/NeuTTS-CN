@@ -13,7 +13,7 @@ export const BASE_PATH = RAW_BASE.replace(/\/$/, "");
 export const SITE_URL =
   typeof window !== "undefined"
     ? `${window.location.origin}${BASE_PATH}`
-    : "https://w404.nyc.mn/NeuTTS-CN";
+    : "https://neutts.ndjp.net";
 
 export type Route = { path: string; hash: string };
 
