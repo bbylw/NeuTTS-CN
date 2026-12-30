@@ -1,4 +1,4 @@
-import { copyFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite-plus";
@@ -13,7 +13,18 @@ function spaFallback(): Plugin {
       outDir = resolve(config.root, config.build.outDir);
     },
     closeBundle() {
-      copyFileSync(resolve(outDir, "index.html"), resolve(outDir, "404.html"));
+      const indexFile = resolve(outDir, "index.html");
+      copyFileSync(indexFile, resolve(outDir, "404.html"));
+      const html = readFileSync(indexFile, "utf8");
+      mkdirSync(resolve(outDir, "docs"), { recursive: true });
+      writeFileSync(resolve(outDir, "docs", "index.html"), html);
+      const docsDir = resolve(process.cwd(), "src/content/docs");
+      for (const file of readdirSync(docsDir)) {
+        if (!file.endsWith(".md")) continue;
+        const routeDir = resolve(outDir, "docs", file.slice(0, -3));
+        mkdirSync(routeDir, { recursive: true });
+        writeFileSync(resolve(routeDir, "index.html"), html);
+      }
     },
   };
 }
