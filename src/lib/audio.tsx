@@ -31,7 +31,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const pendingPlay = useRef(false);
   const current = SAMPLE_TRACKS.find((track) => track.id === currentId) ?? SAMPLE_TRACKS[0];
 
   useEffect(() => {
@@ -61,30 +60,29 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.src = media(current.file);
-    audio.load();
-    setCurrentTime(0);
-    setDuration(0);
-    if (pendingPlay.current) {
-      pendingPlay.current = false;
-      audio.play().catch(() => setPlaying(false));
-    }
-  }, [current.file]);
-
   const playTrack = useCallback(
     (id: string) => {
       const audio = audioRef.current;
       if (!audio) return;
       if (id === currentId) {
-        if (audio.paused) audio.play().catch(() => setPlaying(false));
-        else audio.pause();
+        if (!audio.paused) {
+          audio.pause();
+          return;
+        }
+        if (audio.error) audio.load();
+        audio.play().catch(() => setPlaying(false));
         return;
       }
-      pendingPlay.current = true;
+      const track = SAMPLE_TRACKS.find((item) => item.id === id);
+      if (!track) return;
       setCurrentId(id);
+      setCurrentTime(0);
+      setDuration(0);
+      // Switch source and start playback within the click gesture so mobile
+      // browsers such as iOS Safari allow the new track to play.
+      audio.src = media(track.file);
+      audio.load();
+      audio.play().catch(() => setPlaying(false));
     },
     [currentId],
   );
@@ -121,7 +119,12 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   return (
     <AudioContext.Provider value={value}>
       {children}
-      <audio ref={audioRef} preload="metadata" aria-hidden="true" />
+      <audio
+        ref={audioRef}
+        src={media(SAMPLE_TRACKS[1].file)}
+        preload="metadata"
+        aria-hidden="true"
+      />
     </AudioContext.Provider>
   );
 }
